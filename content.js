@@ -1,220 +1,23 @@
 (function () {
   'use strict';
 
-  // bridge.js가 storage 상태를 window.postMessage로 전달 → enabled 갱신
-  // 업로드 경로별 훅킹(FormData/input/drop/plupload)에서 파일명 NFC 변환
+  if (typeof globalThis.mailHanFixSetUploadEnabled === 'function') return;
+
+  // 파일 선택, 끌어놓기, Plupload 업로드에서 파일명 NFC 변환
   // 변환이 발생하면 notify()로 bridge.js에 알림
 
   var MSG_TYPE = 'mail-hanfix';
-  var enabled = true;
+  var enabled = false;
 
-  // bridge.js가 storage 상태 전달
-  window.addEventListener('message', function (event) {
-    if (event.source !== window) return;
-    if (!event.data || event.data.type !== MSG_TYPE) return;
-    if (event.data.action === 'set-enabled') {
-      enabled = !!event.data.enabled;
-    }
-  });
-
-  // NFD 여부 판단 (NFC로 normalize 했을 때 값이 바뀌는지 확인)
-  function buildIndexMap(list) {
-    var map = {};
-    for (var i = 0; i < list.length; i++) {
-      map[list[i]] = i;
-    }
-    return map;
-  }
-
-  var CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-  var JUNG = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
-  var JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-
-  var CHO_INDEX = buildIndexMap(CHO);
-  var JUNG_INDEX = buildIndexMap(JUNG);
-  var JONG_INDEX = buildIndexMap(JONG);
-
-  var VOWEL_COMBINE = {
-    'ㅗㅏ': 'ㅘ',
-    'ㅗㅐ': 'ㅙ',
-    'ㅗㅣ': 'ㅚ',
-    'ㅜㅓ': 'ㅝ',
-    'ㅜㅔ': 'ㅞ',
-    'ㅜㅣ': 'ㅟ',
-    'ㅡㅣ': 'ㅢ'
+  // 서비스 워커가 Chrome 스크립트 API로 문서의 활성 상태를 적용한다.
+  globalThis.mailHanFixSetUploadEnabled = function (value) {
+    enabled = value === true;
   };
 
-  var JONG_COMBINE = {
-    'ㄱㅅ': 'ㄳ',
-    'ㄴㅈ': 'ㄵ',
-    'ㄴㅎ': 'ㄶ',
-    'ㄹㄱ': 'ㄺ',
-    'ㄹㅁ': 'ㄻ',
-    'ㄹㅂ': 'ㄼ',
-    'ㄹㅅ': 'ㄽ',
-    'ㄹㅌ': 'ㄾ',
-    'ㄹㅍ': 'ㄿ',
-    'ㄹㅎ': 'ㅀ',
-    'ㅂㅅ': 'ㅄ'
-  };
-
-  var JONG_SPLIT = {
-    'ㄳ': ['ㄱ', 'ㅅ'],
-    'ㄵ': ['ㄴ', 'ㅈ'],
-    'ㄶ': ['ㄴ', 'ㅎ'],
-    'ㄺ': ['ㄹ', 'ㄱ'],
-    'ㄻ': ['ㄹ', 'ㅁ'],
-    'ㄼ': ['ㄹ', 'ㅂ'],
-    'ㄽ': ['ㄹ', 'ㅅ'],
-    'ㄾ': ['ㄹ', 'ㅌ'],
-    'ㄿ': ['ㄹ', 'ㅍ'],
-    'ㅀ': ['ㄹ', 'ㅎ'],
-    'ㅄ': ['ㅂ', 'ㅅ']
-  };
-
-  function isCho(value) {
-    return CHO_INDEX[value] !== undefined;
-  }
-
-  function isJung(value) {
-    return JUNG_INDEX[value] !== undefined;
-  }
-
-  function isJong(value) {
-    return JONG_INDEX[value] !== undefined && value !== '';
-  }
-
-  function composeSyllable(cho, jung, jong) {
-    var choIndex = CHO_INDEX[cho];
-    var jungIndex = JUNG_INDEX[jung];
-    var jongIndex = jong ? JONG_INDEX[jong] : 0;
-    if (choIndex === undefined || jungIndex === undefined || jongIndex === undefined) {
-      return '';
-    }
-    var code = 0xAC00 + (choIndex * 21 + jungIndex) * 28 + jongIndex;
-    return String.fromCharCode(code);
-  }
-
-  function composeCompatibilityJamo(value) {
-    var result = '';
-    var cho = '';
-    var jung = '';
-    var jong = '';
-
-    for (var i = 0; i < value.length; i++) {
-      var ch = value.charAt(i);
-      var next = i + 1 < value.length ? value.charAt(i + 1) : '';
-
-      if (isCho(ch)) {
-        if (cho && jung) {
-          if (jong) {
-            result += composeSyllable(cho, jung, jong);
-            cho = ch;
-            jung = '';
-            jong = '';
-            continue;
-          }
-          if (isJung(next)) {
-            result += composeSyllable(cho, jung, '');
-            cho = ch;
-            jung = '';
-            jong = '';
-            continue;
-          }
-          if (isJong(ch)) {
-            jong = ch;
-            continue;
-          }
-          result += composeSyllable(cho, jung, '');
-          cho = ch;
-          jung = '';
-          jong = '';
-          continue;
-        }
-
-        if (cho && !jung) {
-          result += cho;
-        }
-        cho = ch;
-        jung = '';
-        jong = '';
-        continue;
-      }
-
-      if (isJung(ch)) {
-        if (!cho) {
-          result += ch;
-          continue;
-        }
-        if (!jung) {
-          jung = ch;
-          continue;
-        }
-        var combinedVowel = VOWEL_COMBINE[jung + ch];
-        if (combinedVowel) {
-          jung = combinedVowel;
-          continue;
-        }
-        if (jong) {
-          var split = JONG_SPLIT[jong];
-          if (split) {
-            result += composeSyllable(cho, jung, split[0]);
-            cho = split[1];
-            jung = ch;
-            jong = '';
-            continue;
-          }
-          result += composeSyllable(cho, jung, '');
-          cho = jong;
-          jung = ch;
-          jong = '';
-          continue;
-        }
-        result += composeSyllable(cho, jung, '');
-        cho = '';
-        jung = '';
-        jong = '';
-        result += ch;
-        continue;
-      }
-
-      if (cho && jung) {
-        result += composeSyllable(cho, jung, jong);
-      } else if (cho) {
-        result += cho;
-      }
-      cho = '';
-      jung = '';
-      jong = '';
-      result += ch;
-    }
-
-    if (cho && jung) {
-      result += composeSyllable(cho, jung, jong);
-    } else if (cho) {
-      result += cho;
-    }
-    return result;
-  }
-
-  function normalizeKoreanName(value) {
-    if (typeof value !== 'string') return value;
-    var nfc = value.normalize('NFC');
-    return composeCompatibilityJamo(nfc);
-  }
-
+  var normalizeKoreanName = globalThis.mailHanFixNormalizeKoreanName;
   function needsNormalize(value) {
     if (typeof value !== 'string') return false;
     return normalizeKoreanName(value) !== value;
-  }
-
-  // File처럼 보이는지 판별 (FormData 훅에서 사용)
-  function isFileLike(value) {
-    return !!value
-      && typeof value === 'object'
-      && typeof value.name === 'string'
-      && typeof value.size === 'number'
-      && typeof value.type === 'string';
   }
 
   // 변환 이벤트 알림 (bridge.js가 받으면 background로 전달)
@@ -338,42 +141,6 @@
       }
     }, 100);
   })();
-
-  // -- FormData.prototype.append --
-  // 페이지 코드가 FormData.append를 호출할 때 가로채서 파일명 보정
-  var origAppend = FormData.prototype.append;
-  FormData.prototype.append = function (name, value, filename) {
-    if (enabled && isFileLike(value)) {
-      var fixed = normalizeFile(value, filename);
-      if (fixed) return origAppend.call(this, name, fixed);
-    } else if (enabled && typeof value === 'string' && typeof filename === 'string' && needsNormalize(filename)) {
-      var normalizedFilename = normalizeKoreanName(filename);
-      notify(filename, normalizedFilename);
-      return origAppend.call(this, name, value, normalizedFilename);
-    }
-
-    return filename !== undefined
-      ? origAppend.call(this, name, value, filename)
-      : origAppend.call(this, name, value);
-  };
-
-  // -- FormData.prototype.set --
-  // append와 동일한 로직으로 파일명 보정
-  var origSet = FormData.prototype.set;
-  FormData.prototype.set = function (name, value, filename) {
-    if (enabled && isFileLike(value)) {
-      var fixed = normalizeFile(value, filename);
-      if (fixed) return origSet.call(this, name, fixed);
-    } else if (enabled && typeof value === 'string' && typeof filename === 'string' && needsNormalize(filename)) {
-      var normalizedFilename = normalizeKoreanName(filename);
-      notify(filename, normalizedFilename);
-      return origSet.call(this, name, value, normalizedFilename);
-    }
-
-    return filename !== undefined
-      ? origSet.call(this, name, value, filename)
-      : origSet.call(this, name, value);
-  };
 
   // input[type=file] 변경 감지 → FileList 재구성(DataTransfer)
   document.addEventListener('change', function (e) {

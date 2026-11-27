@@ -5,44 +5,77 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="header">
+  <header class="header">
     <div class="header-row">
       <img src="icons/icon128.png" alt="" class="header-icon">
       <div class="header-title">
         <h1>Mail HanFix</h1>
         <p class="subtitle">한글 파일명 자소 분리 방지</p>
       </div>
-      <div class="info">
-        <button class="info-button" aria-label="사용 안내" type="button">i</button>
-        <div class="info-tooltip">
-          <div>동작 확인된 메일:</div>
-          <div>- https://mail.google.com/ (@gmail.com)</div>
-          <div>- https://mail.naver.com/ (@naver.com)</div>
-          <div>- https://portal.koreatech.ac.kr/ (@koreatech.ac.kr)</div>
-          <div class="info-note">위의 메일을 제외하고 추가 요청 및 작동되는 메일은 ehddn2004@gmail.com 으로 제보해주세요.</div>
-        </div>
-      </div>
+      <button id="open-guide" class="header-button info-button" aria-label="사용 안내 열기" type="button">i</button>
+      <button id="close-guide" class="header-button home-button" type="button" aria-label="기본 화면으로 돌아가기" hidden>
+        <svg class="header-button-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5"></path>
+          <path d="M5 9.5V21h14V9.5"></path>
+          <path d="M9 21v-7h6v7"></path>
+        </svg>
+      </button>
     </div>
+  </header>
+
+  <div class="popup-content">
+    <main id="home-view">
+      <div class="toggle-row">
+        <span>활성화</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div id="log-section" class="log-section">
+        <h2>최근 변환</h2>
+        <ul id="log-list" class="log-list"></ul>
+        <p id="log-empty" class="log-empty">변환 기록이 없습니다</p>
+      </div>
+    </main>
+
+    <main id="guide-view" aria-label="사용 안내" hidden>
+      <section class="guide-content">
+        <p class="guide-intro">macOS에서 웹메일 파일 업로드/다운로드 시 한글 파일명이 자소 분리되는 현상을 자동으로 변환합니다.</p>
+
+        <h2>사용 방법</h2>
+        <ol class="usage-steps">
+          <li>팝업에서 <strong>활성화</strong>를 켭니다.</li>
+          <li>웹메일에 파일을 첨부하거나 파일을 다운로드합니다.</li>
+          <li>분리된 한글 파일명은 자동으로 합쳐지며, 결과는 <strong>최근 변환</strong>에서 확인할 수 있습니다.</li>
+        </ol>
+
+        <h2>지원 웹메일</h2>
+        <ul class="supported-mail-list" tabindex="0" aria-label="지원 웹메일 목록">
+          <li>Gmail (mail.google.com)</li>
+          <li>네이버 메일 (mail.naver.com)</li>
+          <li>아우누리 (portal.koreatech.ac.kr)</li>
+        </ul>
+
+        <h2>지원 요청 및 오류 제보</h2>
+        <div class="contact-email-row">
+          <button id="copy-email" class="copy-button" type="button" aria-label="이메일 주소 복사">
+            <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="13" height="13" rx="2"></rect>
+              <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path>
+            </svg>
+          </button>
+          <span id="contact-email">ehddn2004@gmail.com</span>
+        </div>
+        <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+      </section>
+    </main>
   </div>
 
-  <div class="toggle-row">
-    <span>활성화</span>
-    <label class="switch">
-      <input type="checkbox" id="toggle" checked>
-      <span class="slider"></span>
-    </label>
-  </div>
-
-  <div id="log-section" class="log-section">
-    <h2>최근 변환</h2>
-    <ul id="log-list" class="log-list"></ul>
-    <p id="log-empty" class="log-empty">변환 기록이 없습니다</p>
-  </div>
-
-  <div class="footer">
+  <footer class="footer">
     <span>Copyright © Woo. All rights reserved.</span>
-  </div>
-
+  </footer>
   <script src="popup.js"></script>
 </body>
 </html>

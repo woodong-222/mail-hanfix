@@ -1,10 +1,6 @@
 # Mail HanFix
 
-macOS에서 웹메일 파일 업로드/다운로드 시 한글 파일명이 자소 분리되는 현상을 자동으로 변환하는 Chrome 확장 프로그램입니다.
-
-## 한 줄 요약
-
-웹메일 업로드/다운로드 시 NFD 또는 완전 분리 자모 형태의 파일명을 NFC로 정리합니다.
+macOS에서 웹메일 파일 업로드/다운로드 시 한글 파일명이 자소 분리되는 현상을 자동으로 변환하는 Chrome 확장 프로그램입니다. 웹메일 업로드/다운로드 시 NFD 또는 완전 분리 자모 형태의 파일명을 NFC로 정리합니다.
 
 ## 문제
 
@@ -17,7 +13,7 @@ macOS의 파일시스템 API가 파일명을 NFD 형태로 반환하기 때문�
 
 ## 설치
 
-(권장) 크롬 웹스토어에서 [Mail HanFix - 파일명 한글 자소 변환](https://chromewebstore.google.com/detail/mail-hanfix-%ED%8C%8C%EC%9D%BC%EB%AA%85-%ED%95%9C%EA%B8%80-%EC%9E%90%EC%86%8C-%EB%B3%80%ED%99%98/hpkdcoialmgaohnbdpmhedgnhjndmhhl?hl=ko&utm_source=ext_sidebar) 설치
+크롬 웹스토어에서 [Mail HanFix - 파일명 한글 자소 변환](https://chromewebstore.google.com/detail/mail-hanfix-%ED%8C%8C%EC%9D%BC%EB%AA%85-%ED%95%9C%EA%B8%80-%EC%9E%90%EC%86%8C-%EB%B3%80%ED%99%98/hpkdcoialmgaohnbdpmhedgnhjndmhhl?hl=ko&utm_source=ext_sidebar) 설치
 
 혹은
 
@@ -41,16 +37,4 @@ macOS의 파일시스템 API가 파일명을 NFD 형태로 반환하기 때문�
 - https://portal.koreatech.ac.kr/ (@koreatech.ac.kr)
 
 위의 메일을 제외하고 추가 요청 및 작동되는 메일은 ehddn2004@gmail.com 으로 제보해주세요.
-
-## 특정 사이트에서만 동작시키기
-
-`manifest.json`의 `matches`를 수정:
-
-```json
-"content_scripts": [
-  {
-    "matches": ["https://mail.company.com/*"],
-    ...
-  }
-]
-```
+

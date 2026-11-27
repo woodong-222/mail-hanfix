@@ -1,44 +1,35 @@
-// 브리지 역할: 페이지 컨텍스트(window) ↔ 확장 컨텍스트(chrome.runtime)
-// storage 상태를 content.js로 전달 + normalized 메시지를 background로 릴레이
-var STORAGE_KEY = 'mail-hanfix';
-var MSG_TYPE = 'mail-hanfix';
+// 격리된 확장 컨텍스트에서 업로드 설정을 동기화하고 변환 기록을 전달한다.
+(function () {
+  if (globalThis.mailHanFixBridgeLoaded) return;
+  globalThis.mailHanFixBridgeLoaded = true;
 
-// content.js에 활성 상태 전달
-function sendEnabled(value) {
-  window.postMessage({
-    type: MSG_TYPE,
-    action: 'set-enabled',
-    enabled: value
-  }, '*');
-}
+  var ENABLED_KEY = 'mail-hanfix-enabled';
+  var MSG_TYPE = 'mail-hanfix';
 
-// 초기 상태 전달(storage 값을 읽어 content.js의 enabled 갱신)
-chrome.storage.local.get(STORAGE_KEY, function (result) {
-  var state = result[STORAGE_KEY];
-  sendEnabled(!state || state.enabled !== false);
-});
+  function requestUploadState() {
+    chrome.runtime.sendMessage({ action: 'sync-upload-enabled' }).then(function (result) {
+      if (!result || !result.ok) console.warn('Mail HanFix 업로드 상태를 동기화하지 못했습니다.');
+    }).catch(function (error) {
+      console.warn('Mail HanFix 업로드 상태를 동기화하지 못했습니다.', error);
+    });
+  }
 
-// 토글 변경 감지(popup에서 enabled가 바뀌면 즉시 content.js로 전달)
-chrome.storage.onChanged.addListener(function (changes) {
-  if (!changes[STORAGE_KEY]) return;
-  var state = changes[STORAGE_KEY].newValue;
-  sendEnabled(!state || state.enabled !== false);
-});
+  chrome.storage.onChanged.addListener(function (changes, areaName) {
+    if (areaName === 'local' && changes[ENABLED_KEY]) requestUploadState();
+  });
+  requestUploadState();
 
-// 메시지 릴레이(content.js → background.js)
-window.addEventListener('message', function (event) {
-  if (event.source !== window) return;
-  if (!event.data || event.data.type !== MSG_TYPE) return;
-  if (event.data.action !== 'normalized') return;
+  window.addEventListener('message', function (event) {
+    if (event.source !== window) return;
+    if (!event.data || event.data.type !== MSG_TYPE) return;
+    if (event.data.action !== 'normalized') return;
+    if (!chrome.runtime || !chrome.runtime.id) return;
 
-  if (!chrome.runtime || !chrome.runtime.id) return;
-
-  try {
     chrome.runtime.sendMessage({
       action: 'normalized',
-      kind: event.data.kind,
+      kind: 'upload',
       original: event.data.original,
       normalized: event.data.normalized
-    });
-  } catch (_) {}
-});
+    }).catch(function () {});
+  });
+})();
